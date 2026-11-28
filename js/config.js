@@ -71,7 +71,8 @@ const MARCAS_AR = [
   { v: 'TECO', l: 'Teco' },
   { v: 'AMCOR', l: 'Amcor' },
   { v: 'CORONA_AC', l: 'Corona' },
-  { v: 'DELONGHI_AC', l: 'DeLonghi' }
+  { v: 'DELONGHI_AC', l: 'DeLonghi' },
+  { v: 'AUX_AC', l: 'AUX' }
 ];
 const marcaLabel = v => MARCAS_AR.find(m => m.v === v)?.l || v || 'Não configurado';
 
