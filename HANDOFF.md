@@ -1,4 +1,4 @@
-# Handoff — Ar-condicionados BFT (estado em 23/11/2026)
+# Handoff — Ar-condicionados BFT (estado em 28/11/2026)
 
 > Leia este arquivo inteiro antes de mexer em qualquer coisa. Ele resume
 > tudo o que foi feito e decidido nas conversas anteriores, que NÃO estão
@@ -58,60 +58,44 @@ ar-condicionado-bft (1)/               ← pasta raiz (abrir o chat AQUI)
 O Arduino IDE exige que o `.ino` fique numa pasta com o mesmo nome; por isso
 a subpasta `esp32_laboratorio_philco/`.
 
-## Estado atual (tudo confirmado no hardware em 18/11/2026)
+## Estado atual (atualizado em 28/11/2026 após teste na escola)
 
 - **Firmware mais recente está gravado na placa** (conferido pela rede: a
   página `/teste` responde e o protocolo salvo é `MIDEA`).
-- **Site ↔ ESP funcionando**: o usuário confirmou que a comunicação funcionou.
+- **Site ↔ ESP funcionando**: comunicação via ponte confirmada.
 - **Transistor funcionando**: LED acende pelo GPIO4 (comando `t`).
-- **Ainda NÃO confirmado**: o ar-condicionado obedecer ao IR. Nenhum ar
-  ligou pelo ESP até agora (Philco nunca foi confirmado; Midea e Elgin não
-  foram testados ainda).
+- **✅ Midea testado e funcionou na escola** (ligar/desligar/temperatura).
+- **Elgin da escola NÃO testado ainda** (biblioteca não lista Elgin; precisa
+  descobrir protocolo via `/teste` quando for instalar lá).
+- **Proteção adicionada**: `/teste` e `/wifi/reset` agora exigem `?senha=bft12345`.
 
-## Plano de amanhã (19/11/2026): teste na escola
+## Próximo teste: descobrir protocolo do Elgin da escola
 
-> **Histórico** — essa seção é o relato do que aconteceu no teste de 19/11
-> (deu bastante trabalho com rede Wi-Fi, veja o resumo no topo do arquivo).
-> As instruções de IP/mDNS/túnel aqui estão **superadas** pelo servidor-ponte
-> (seção própria abaixo) - mantido só como registro do que já foi tentado.
+> O teste de 19/11 confirmou Midea funcionando via ponte. O Elgin da escola
+> ainda não foi testado — a biblioteca IRremoteESP8266 não lista Elgin,
+> então o protocolo só se descobre testando um por um pela página `/teste`.
 
-Ar-condicionado: **Elgin, modelo inverter**. O usuário **não tem como
-capturar os códigos do controle** (sem receptor IR). A biblioteca
-IRremoteESP8266 **não lista Elgin** em nenhum modelo nem issue (checado em
-18/11), então o protocolo só se descobre **testando um por um** pela página
-`/teste`.
-
-Passo a passo esperado:
-1. **Wi-Fi**: na escola o ESP não acha a rede salva (`brisa-1345041`, da
-   casa do usuário) e **abre sozinho o portal** `BFT-ESP-Setup` (senha
+Passo a passo (quando for instalar o Elgin):
+1. **Wi-Fi**: o ESP já deve estar conectado na rede da escola (ou hotspot do
+   notebook). Se trocar de rede, ele abre o portal `BFT-ESP-Setup` (senha
    `bft12345`). Conectar o celular/notebook nela, abrir `http://192.168.4.1`
-   e escolher a Wi-Fi da escola.
-   - Se a Wi-Fi da escola tiver página de login (portal cativo) ou bloquear
-     aparelhos de se verem (isolamento de clientes), o ESP não vai
-     funcionar nela. Alternativa: **hotspot do notebook** (Windows →
-     Configurações → Rede → Hotspot móvel) e ligar o ESP e o celular nele.
+   e escolher a Wi-Fi.
 2. **Achar o IP do ESP**: rodar `ferramentas/ACHAR-ESP.ps1` (botão direito →
    Executar com o PowerShell), ou ver no Monitor Serial (115200) a linha
    "Conectado! IP deste ESP:".
 3. **Descobrir o protocolo do Elgin**: com o ar **desligado** e o LED
-   apontado pro receptor (30–50 cm), abrir no celular `http://IP-DO-ESP/teste`,
+   apontado pro receptor (30–50 cm), abrir no celular
+   `http://IP-DO-ESP/teste?senha=bft12345` (ou via ponte:
+   `https://ar-condicionado-bft-ponte.onrender.com/teste?senha=bft12345`),
    apertar **Próximo** e esperar ~3s; repetir até o Elgin apitar/ligar;
    apertar **Funcionou! Salvar este**. Testar **Desligar**. O protocolo
    fica salvo na placa e passa a valer pro site.
    - Se nenhum funcionar: a biblioteca não conhece o protocolo do Elgin.
      Única saída é comprar um receptor IR (ex: VS1838B) e capturar o sinal
      do controle original.
-4. **Abrir o site**: dois cliques em `ABRIR-SITE.bat` (precisa de Node.js
-   instalado; sem Node ele abre o `index.html` direto, o que pode não
-   conseguir falar com o ESP dependendo do navegador). Admin → senha
-   `admin123` (se não foi trocada) → Geral → Salas e ESPs → colocar o IP
-   do ESP na sala **Laboratório** → Salvar.
-   - Se o login falhar com "Nenhum ESP respondeu", o site está procurando o
-     ESP no IP errado. `CFG.IP_DEFAULT` em `js/config.js` está
-     `192.168.0.9` (IP da casa do usuário). Trocar pelo IP novo e
-     recarregar com Ctrl+Shift+R duas vezes (o service worker guarda cópia).
-5. Testar pelo site: ligar, desligar, temperatura. Conferir olhando o ar.
-6. Ver o **alcance**: de quantos metros o Elgin ainda obedece.
+4. **Testar pelo site**: Admin → senha `admin123` → Sala Laboratório →
+   ligar/desligar/temperatura. Conferir olhando o ar.
+5. Ver o **alcance**: de quantos metros o Elgin ainda obedece.
 
 ## Site publicado (GitHub Pages)
 
@@ -334,10 +318,13 @@ código, em `menuSerial()`.
     partição padrão (1.2MB). **Antes de gravar**, no Arduino IDE vai em
     **Tools → Partition Scheme → "Huge APP (3MB No OTA/1MB SPIFFS)"** (não
     precisamos de OTA nem de SPIFFS nesse projeto).
-- `/wifi/reset` e `/teste` **não têm senha**: agora alcançável de qualquer
-  lugar da internet através da ponte, não só da mesma rede - risco aceito
-  conscientemente pelo usuário (ver seção da ponte). Proteger antes de usar
-  de verdade na escola com mais salas.
+- `/wifi/reset` e `/teste` **agora exigem senha** (`?senha=bft12345`, mesma do
+  portal Wi-Fi). A página `/teste` lê a senha da URL e manda junto nos comandos.
+  Acesso via ponte: `https://ar-condicionado-bft-ponte.onrender.com/teste?senha=bft12345`.
+- A **senha de admin da ponte** é independente da senha de admin salva no
+  ESP (`adminSenha` no firmware) - são dois sistemas de login separados
+  agora. Trocar a senha pelo site (via ponte) não muda a senha de acesso
+  local direto ao ESP, e vice-versa. Hoje as duas começam como `admin123`.
 - A **senha de admin da ponte** é independente da senha de admin salva no
   ESP (`adminSenha` no firmware) - são dois sistemas de login separados
   agora. Trocar a senha pelo site (via ponte) não muda a senha de acesso

@@ -569,8 +569,19 @@ void handleSenha() {
   enviarJson(200, doc);
 }
 
+// Senha simples (igual à do portal Wi-Fi) pra proteger /wifi/reset e /teste
+// via query string: ?senha=bft12345
+bool verificarSenhaSimples() {
+  String senha = server.arg("senha");
+  return senha == WIFI_PORTAL_SENHA;
+}
+
 void handleWifiReset() {
   addCors();
+  if (!verificarSenhaSimples()) {
+    server.send(401, "text/plain", "Senha necessária: ?senha=bft12345");
+    return;
+  }
   server.send(200, "text/plain", "Resetando WiFi. Conecte na rede BFT-ESP-Setup para reconfigurar.");
   delay(500);
   WiFiManager wm;
@@ -644,15 +655,33 @@ button{width:100%;padding:18px;margin:6px 0;font-size:18px;border-radius:10px;bo
 <button onclick="c('prev')">◀ Anterior</button>
 <button onclick="c('off')">Desligar (neste protocolo)</button>
 <button class=ok onclick="c('save')">Funcionou! Salvar este</button>
-<script>async function c(a){s.textContent='Enviando...';try{const r=await(await fetch('/teste/cmd?a='+a)).json();
-s.textContent='Aparelho '+r.aparelho+' - p'+r.numero+' '+r.nome+(r.salvo?' (salvo, o site usa este)':'');
-bap1.className=r.aparelho===1?'sel':'';bap2.className=r.aparelho===2?'sel':''}catch(e){s.textContent='Erro: '+e}}c('info')</script>)HTML";
+<script>
+const SENHA = new URLSearchParams(window.location.search).get('senha') || 'bft12345';
+async function c(a){
+  s.textContent='Enviando...';
+  try{
+    const url = '/teste/cmd?a='+a+'&senha='+encodeURIComponent(SENHA);
+    const r=await(await fetch(url)).json();
+    s.textContent='Aparelho '+r.aparelho+' - p'+r.numero+' '+r.nome+(r.salvo?' (salvo, o site usa este)':'');
+    bap1.className=r.aparelho===1?'sel':'';bap2.className=r.aparelho===2?'sel':'';
+  }catch(e){s.textContent='Erro: '+e}
+}
+c('info');
+</script>)HTML";
 
 void handleTestePagina() {
+  if (!verificarSenhaSimples()) {
+    server.send(401, "text/plain", "Senha necessária: ?senha=bft12345");
+    return;
+  }
   server.send(200, "text/html; charset=utf-8", PAGINA_TESTE);
 }
 
 void handleTesteCmd() {
+  if (!verificarSenhaSimples()) {
+    server.send(401, "application/json", "{\"erro\":\"Senha necessária: ?senha=bft12345\"}");
+    return;
+  }
   String a = server.arg("a");
   if (testeAtual < 0) testeAtual = (int)aparelhos[aparelhoTeste].protocolo;
 
@@ -842,6 +871,7 @@ void setup() {
 
   Serial.println("Servidor HTTP pronto na porta 80.");
   Serial.println("1=COOLIX 2=MIDEA 3=GREE 4=ELECTRA_AC 5=FUJITSU_AC 6=HITACHI_AC1 7=TCL112AC  0=desligar  v=varrer todos  p<n>=usar protocolo n  a1/a2=mirar aparelho 1 ou 2  w=trocar Wi-Fi  t=LED aceso 5s");
+  Serial.println("/teste e /wifi/reset agora exigem ?senha=bft12345 (mesma do portal Wi-Fi)");
 }
 
 void loop() {
