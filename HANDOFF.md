@@ -277,11 +277,11 @@ código, em `menuSerial()`.
   `localStorage['bft_admin_token']`.
 - A agenda é lida/escrita através da ponte, que repassa pro ESP (ele que
   salva de verdade na NVS).
-- `service-worker.js` usa `CACHE = 'bft-v24'`. Ao mudar JS/CSS, subir a
+- `service-worker.js` usa `CACHE = 'bft-v28'`. Ao mudar JS/CSS, subir a
   versão, senão os celulares continuam com a cópia velha.
 - **GitHub Pages cacheia cada arquivo JS/CSS por até 10 minutos no CDN**
   (`Cache-Control: max-age=600`), mesmo depois do deploy já estar "built".
-  Por isso `index.html` carrega cada `.js`/`.css` com `?v=24` no final —
+  Por isso `index.html` carrega cada `.js`/`.css` com `?v=28` no final —
   isso muda a URL, então o CDN busca a versão nova na hora. **Toda vez que
   mudar JS/CSS**: sobe o número em `?v=` de TODOS os `<script>`/`<link>` no
   `index.html` (mesmo número do `CACHE` acima, pra não esquecer nenhum).
@@ -321,10 +321,16 @@ código, em `menuSerial()`.
 - `/wifi/reset` e `/teste` **agora exigem senha** (`?senha=bft12345`, mesma do
   portal Wi-Fi). A página `/teste` lê a senha da URL e manda junto nos comandos.
   Acesso via ponte: `https://ar-condicionado-bft-ponte.onrender.com/teste?senha=bft12345`.
-- A **senha de admin da ponte** é independente da senha de admin salva no
-  ESP (`adminSenha` no firmware) - são dois sistemas de login separados
-  agora. Trocar a senha pelo site (via ponte) não muda a senha de acesso
-  local direto ao ESP, e vice-versa. Hoje as duas começam como `admin123`.
+- **Deploy automático da ponte no Render não funciona** (conectado como
+  "Public Git Repository", sem o GitHub App instalado - não recebe webhook
+  de push, e não ficou claro que haja polling automático). Correção pendente
+  em `ponte-servidor/servidor.js` (devolvia `id` como texto, não número - já
+  contornado no site com comparação tolerante a tipo em `api.js`, então não
+  trava nada, mas o certo é a ponte devolver número) está commitada e
+  empurrada pro GitHub mas **nunca chegou a ir pro ar** - precisa entrar no
+  painel do Render (workspace "Bonfim's workspace") e clicar em **Manual
+  Deploy** pra aplicar. Só não foi feito ainda porque faltou acesso de login
+  numa sessão.
 - A **senha de admin da ponte** é independente da senha de admin salva no
   ESP (`adminSenha` no firmware) - são dois sistemas de login separados
   agora. Trocar a senha pelo site (via ponte) não muda a senha de acesso
