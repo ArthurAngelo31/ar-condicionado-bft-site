@@ -1,4 +1,4 @@
-﻿const CACHE = 'bft-v28';
+﻿const CACHE = 'bft-v29';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './css/style.css',

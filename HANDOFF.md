@@ -188,11 +188,22 @@ do outro.
   `localStorage` (como nome/grupo/IP) - é configuração de hardware, salva na
   ponte/ESP via `POST /sala/:id/config` (autenticado), pra valer igual pra
   qualquer navegador/celular que acessar aquela sala.
-- `js/sala.js`/`app.js`: ao abrir uma sala com 2 aparelhos, aparece uma tela
-  de escolha ("Ar-condicionado 1 · Marca X" / "Ar-condicionado 2 · Marca Y")
-  antes do controle; escolhendo um, o dial controla só aquele aparelho
-  (`state.aparelho` = 1 ou 2, passado pras chamadas de API). Sala com 1
-  aparelho só continua indo direto pro controle, sem a tela de escolha.
+- `js/sala.js`/`app.js`: **não existe mais controle individual por
+  aparelho no app** (removido em 30/11 a pedido do usuário - a ideia de
+  "escolher qual ar-condicionado controlar" foi tirada). Abrir a sala vai
+  sempre direto pro dial único de sempre, que controla **a sala toda**
+  (`/sala/:id/ligar|desligar|temperatura`, sem `/aparelho/`) - com 2
+  aparelhos configurados, o firmware manda o sinal de cada marca em
+  sequência, os dois juntos, sempre. O seletor "1 ou 2 aparelhos" no Admin
+  continua existindo, mas agora é só isso: diz pro firmware se é um
+  código só ou dois em sequência - nunca aparece escolha de aparelho pro
+  usuário do app.
+  - `js/api.js` ainda aceita um parâmetro `aparelho` opcional em
+    `obter/ligar/desligar/setTemp` (chama `/sala/:id/aparelho/:n/...`), e
+    a ponte/firmware ainda implementam essas rotas - só não tem mais
+    nenhum lugar na UI que passe esse parâmetro. Dá pra remover isso
+    também se um dia quiser simplificar de vez, não removi agora pra não
+    precisar mexer na ponte/firmware por uma limpeza só de código morto.
 
 **Rotas novas** (ESP direto E através da ponte, mesmo contrato):
 - `GET/POST /sala/:id/config` - `{qtd, protocolos: ["MIDEA","GREE"]}` (POST
