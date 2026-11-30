@@ -3,6 +3,10 @@
 // Cópia de trabalho da lista de salas, editada no painel antes de salvar.
 let salasDraft = null;
 
+// Busca + grupos abertos na lista de salas do Admin (mesmo padrão da home).
+let salasBuscaAdmin = '';
+let salasGruposAbertosAdmin = new Set();
+
 // Quantidade de aparelhos + marca de cada um, por sala (vem da ponte, não do
 // localStorage - é configuração de hardware, igual pra todo mundo que acessa
 // a mesma sala). Carregado sob demanda em renderSalasEditor().
@@ -75,10 +79,16 @@ function renderAdmin() {
         <p class="admin-hint">Endereço fixo (servidor-ponte na nuvem) - não muda com a rede, não dá pra editar aqui.</p>
       </section>
       <section class="admin-section">
-        <h3 class="admin-section__title">Salas e ESPs</h3>
+        <div class="admin-section__head">
+          <h3 class="admin-section__title">Salas e ESPs</h3>
+          <button type="button" class="icon-btn icon-btn--filled" id="add-sala" aria-label="Adicionar sala">${ICO.plus}</button>
+        </div>
         <p class="admin-hint">Cada sala pode ter seu próprio ESP32. Salas que compartilham o mesmo ESP podem usar o mesmo IP (ou deixar em branco para usar o IP padrão).</p>
+        <div class="search-box">
+          ${ICO.search}
+          <input type="text" id="busca-salas-admin" class="search-box__input" placeholder="Buscar sala..." autocomplete="off">
+        </div>
         <div id="salas-editor"></div>
-        <button type="button" class="btn btn--ghost btn--add-sala" id="add-sala">${ICO.plus}<span>Adicionar sala</span></button>
       </section>
       <section class="admin-section">
         <h3 class="admin-section__title">Alterar senha</h3>
@@ -155,10 +165,19 @@ function renderAdmin() {
     capturarSalasDraft();
     const proximoId = Math.max(0, ...salasDraft.map(s => s.id)) + 1;
     salasDraft.push({ id: proximoId, nome: '', grupo: '', ip: '' });
+    salasBuscaAdmin = ''; // a sala nova não tem nome ainda, uma busca ativa a esconderia
+    $('busca-salas-admin').value = '';
+    salasGruposAbertosAdmin.add('OUTROS'); // sala sem grupo cai em "OUTROS" - abre pra ela aparecer
     vibrate(5);
     renderSalasEditor();
     const novoInput = document.querySelector(`[data-sala-id="${proximoId}"] [data-field="nome"]`);
     if (novoInput) novoInput.focus();
+  });
+
+  $('busca-salas-admin').addEventListener('input', e => {
+    capturarSalasDraft();
+    salasBuscaAdmin = e.target.value;
+    renderSalasEditor();
   });
 
   const toggleEl = $('agenda-toggle');
@@ -242,15 +261,35 @@ function opcoesMarca(selecionada) {
 }
 
 // Renderiza a lista editável de salas a partir de `salasDraft` (inicializa a partir
-// do storage na primeira vez). Chamada de novo a cada adição/remoção.
+// do storage na primeira vez), agrupada por "Grupo" (igual a home, cada grupo
+// expande/recolhe) e filtrável pela busca. Chamada de novo a cada
+// adição/remoção/busca/expansão.
 function renderSalasEditor() {
   if (!salasDraft) salasDraft = getSalas().map(s => ({ ...s }));
   const host = $('salas-editor');
   if (!host) return;
 
   const gruposExistentes = [...new Set(salasDraft.map(s => s.grupo).filter(Boolean))];
+  const ordemPadrao = ['PRIMEIRO ANO', 'SEGUNDO ANO', 'TERCEIRO ANO', 'LABORATÓRIO'];
+  const busca = normalizarTexto(salasBuscaAdmin);
+  const buscando = busca.length > 0;
 
-  host.innerHTML = salasDraft.map((s, i) => {
+  // Numeração pela ordem original da lista (não muda por causa dos grupos).
+  const indexById = new Map(salasDraft.map((s, i) => [s.id, i + 1]));
+
+  const grupos = {};
+  const ordemEncontrada = [];
+  salasDraft.forEach(s => {
+    const g = (s.grupo || '').trim() || 'OUTROS';
+    if (!grupos[g]) { grupos[g] = []; ordemEncontrada.push(g); }
+    grupos[g].push(s);
+  });
+  const ordem = [
+    ...ordemPadrao.filter(g => grupos[g]),
+    ...ordemEncontrada.filter(g => !ordemPadrao.includes(g))
+  ];
+
+  const cardHtml = s => {
     const cfg = configAparelhosCache[s.id];
     if (!cfg) carregarConfigAparelhos(s.id);
     const qtd = s._qtd ?? cfg?.qtd ?? 1;
@@ -258,7 +297,7 @@ function renderSalasEditor() {
     return `
     <div class="sala-edit" data-sala-id="${s.id}">
       <div class="sala-edit__head">
-        <div class="admin-room__num">${i + 1}</div>
+        <div class="admin-room__num">${indexById.get(s.id)}</div>
         <button type="button" class="sala-edit__remove" data-remove-sala="${s.id}" aria-label="Remover sala" ${salasDraft.length <= 1 ? 'disabled' : ''}>${ICO.trash}</button>
       </div>
       <div class="field">
@@ -299,7 +338,35 @@ function renderSalasEditor() {
         : 'Pra uma sala com 2 ar-condicionados de marcas diferentes, mude pra "2 aparelhos".'}</p>
       `}
     </div>`;
+  };
+
+  host.innerHTML = ordem.map(g => {
+    const salasDoGrupo = buscando ? grupos[g].filter(s => normalizarTexto(s.nome).includes(busca)) : grupos[g];
+    if (buscando && salasDoGrupo.length === 0) return '';
+    const aberto = buscando || salasGruposAbertosAdmin.has(g);
+    return `
+    <section class="ano-group">
+      <button type="button" class="ano-group__title" data-grupo-admin="${g}" aria-expanded="${aberto}">
+        <span>${g}</span>
+        <span class="ano-group__count">${salasDoGrupo.length}</span>
+        <span class="ano-group__chevron">${ICO.arrow}</span>
+      </button>
+      <div class="salas-list" ${aberto ? '' : 'hidden'}>
+        ${salasDoGrupo.map(cardHtml).join('')}
+      </div>
+    </section>`;
   }).join('') + `<datalist id="grupos-sugeridos">${gruposExistentes.map(g => `<option value="${g}">`).join('')}</datalist>`;
+
+  host.querySelectorAll('[data-grupo-admin]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      capturarSalasDraft();
+      const g = btn.dataset.grupoAdmin;
+      if (salasGruposAbertosAdmin.has(g)) salasGruposAbertosAdmin.delete(g);
+      else salasGruposAbertosAdmin.add(g);
+      vibrate(5);
+      renderSalasEditor();
+    });
+  });
 
   host.querySelectorAll('[data-field="qtd"]').forEach(sel => {
     sel.addEventListener('change', () => {

@@ -88,17 +88,22 @@ const state = {
   view: 'home',
   salaId: null,
   sala: null,
-  aparelho: null, // 1 ou 2 quando controlando um aparelho específico da sala; null = sala toda
   op: false,
   adminTab: 'geral',
   salasCache: null,
-  autoRefreshTimer: null
+  autoRefreshTimer: null,
+  buscaSalas: '',         // texto digitado na busca de salas (home)
+  gruposAbertos: new Set() // nomes dos grupos (ex: "PRIMEIRO ANO") expandidos na home
 };
 
 const viewHistory = ['home'];
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Pra busca de sala por nome, ignorando maiúsculas/minúsculas e acento
+// ("laboratorio" acha "Laboratório").
+const normalizarTexto = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 // Só existe UM endereço possível agora (a ponte) - ignora qualquer IP salvo
 // antes no aparelho, pra nunca mais ficar preso num endereço antigo.

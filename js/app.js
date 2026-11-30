@@ -55,6 +55,13 @@ document.addEventListener('click', e => {
   }
   else if (a === 'toggle-theme') toggleTheme();
   else if (a === 'desligar-todos') desligarTodas();
+  else if (a === 'toggle-grupo') toggleGrupo(t.dataset.grupo);
+});
+
+// Busca de salas na home - filtra e abre sozinho os grupos com resultado.
+$('busca-salas').addEventListener('input', e => {
+  state.buscaSalas = e.target.value;
+  renderGrupos(state.salasCache || []);
 });
 
 // Botões da sala

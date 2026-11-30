@@ -366,9 +366,38 @@ body::before {
   margin: 0 auto;
 }
 
+/* Caixa de busca (home e admin) */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  background: var(--bg-elev);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  padding: var(--s-3) var(--s-4);
+  margin-bottom: var(--s-5);
+  color: var(--ink-4);
+  box-shadow: var(--shadow-sm);
+}
+.search-box svg { width: 18px; height: 18px; flex-shrink: 0; }
+.search-box__input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  color: var(--ink);
+  width: 100%;
+}
+.search-box__input::placeholder { color: var(--ink-4); }
+
 /* Grupos e cards */
-.ano-group { margin-bottom: var(--s-6); }
+.ano-group { margin-bottom: var(--s-5); }
 .ano-group__title {
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
   font-family: var(--font-display);
   font-size: 0.72rem;
   font-weight: 600;
@@ -376,7 +405,7 @@ body::before {
   text-transform: uppercase;
   color: var(--ink-4);
   margin-bottom: var(--s-3);
-  padding-left: var(--s-1);
+  padding: var(--s-1);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -389,8 +418,22 @@ body::before {
   height: 1px;
   background: linear-gradient(to right, var(--line), transparent);
 }
+.ano-group__count {
+  font-style: normal;
+  font-size: 0.68rem;
+  color: var(--ink-4);
+  background: var(--bg-tint);
+  border-radius: 999px;
+  padding: 1px 7px;
+  min-width: 18px;
+  text-align: center;
+}
+.ano-group__chevron { display: flex; transition: transform 220ms var(--ease-out); }
+.ano-group__chevron svg { width: 14px; height: 14px; transform: rotate(90deg); }
+.ano-group__title[aria-expanded="true"] .ano-group__chevron svg { transform: rotate(-90deg); }
 
 .salas-list { list-style: none; display: flex; flex-direction: column; gap: var(--s-3); }
+.salas-list[hidden] { display: none; }
 
 .sala-card {
   background: var(--bg-elev);
@@ -1006,6 +1049,13 @@ body::before {
   font-style: italic;
   font-variation-settings: 'opsz' 30;
 }
+.admin-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.admin-section__head .admin-section__title { margin-bottom: 0; }
 
 .admin-room__num {
   width: 28px; height: 28px;
@@ -1058,15 +1108,6 @@ body::before {
   gap: var(--s-3);
 }
 .sala-edit__row2 .field { margin-bottom: 0; }
-
-.btn--add-sala {
-  width: 100%;
-  border: 1.5px dashed var(--line);
-  color: var(--ink-3);
-  margin-top: var(--s-2);
-}
-.btn--add-sala svg { width: 14px; height: 14px; }
-.btn--add-sala:hover { border-color: var(--brand); color: var(--brand); background: var(--bg-tint); }
 
 /* Toggle card */
 .toggle-card {

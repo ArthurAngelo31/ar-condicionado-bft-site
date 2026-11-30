@@ -288,17 +288,33 @@ código, em `menuSerial()`.
   `localStorage['bft_admin_token']`.
 - A agenda é lida/escrita através da ponte, que repassa pro ESP (ele que
   salva de verdade na NVS).
-- `service-worker.js` usa `CACHE = 'bft-v28'`. Ao mudar JS/CSS, subir a
+- `service-worker.js` usa `CACHE = 'bft-v30'`. Ao mudar JS/CSS, subir a
   versão, senão os celulares continuam com a cópia velha.
 - **GitHub Pages cacheia cada arquivo JS/CSS por até 10 minutos no CDN**
   (`Cache-Control: max-age=600`), mesmo depois do deploy já estar "built".
-  Por isso `index.html` carrega cada `.js`/`.css` com `?v=28` no final —
+  Por isso `index.html` carrega cada `.js`/`.css` com `?v=30` no final —
   isso muda a URL, então o CDN busca a versão nova na hora. **Toda vez que
   mudar JS/CSS**: sobe o número em `?v=` de TODOS os `<script>`/`<link>` no
   `index.html` (mesmo número do `CACHE` acima, pra não esquecer nenhum).
 - Campo "IP ou endereço padrão do ESP32" (Admin → Geral) aceita hostname
   também (`enderecoValido()` em `admin.js`) - mantido por compatibilidade,
   mas não é mais usado de verdade já que o endereço é sempre fixo agora.
+- **30/11: corrigido mojibake no `index.html`** - um dos commits feitos no
+  PC do usuário salvou o arquivo com encoding errado, trocando "°"/"ç"/"ã"/"õ"
+  por sequências tipo "Â°"/"Ã§" etc (afetava só `index.html`; `HANDOFF.md` e
+  o firmware não foram afetados, conferido por busca). Se isso voltar a
+  acontecer, é sinal de que o editor salvou o arquivo fora de UTF-8 - a
+  correção é reescrever o texto certo por cima, não tem como "desfazer" o
+  encoding automaticamente.
+- **30/11: busca + grupos expansíveis** na home e no Admin → Salas e ESPs
+  (`renderGrupos()` em `home.js`, `renderSalasEditor()` em `admin.js`) -
+  cada grupo ("PRIMEIRO ANO" etc) vem fechado por padrão, clica no título
+  pra expandir/recolher (`state.gruposAbertos` na home,
+  `salasGruposAbertosAdmin` no admin - dois Sets separados). Campo de busca
+  filtra por nome da sala (ignora acento/maiúscula, `normalizarTexto()` em
+  `config.js`) e abre sozinho só os grupos com resultado. No Admin, o botão
+  de adicionar sala virou só o ícone "+" (sem texto), movido pro topo da
+  seção, do lado do título "Salas e ESPs".
 
 ## Hardware
 

@@ -67,6 +67,8 @@ function updateFab(salas) {
   fab.style.display = algumLigado ? 'flex' : 'none';
 }
 
+// Grupos ficam fechados por padrão (`state.gruposAbertos`); buscando, todo
+// grupo com resultado abre sozinho e some quem não tem nenhum.
 function renderGrupos(salas) {
   const ordemPadrao = ['PRIMEIRO ANO', 'SEGUNDO ANO', 'TERCEIRO ANO', 'LABORATÓRIO'];
   const grupoBy = id => getGrupoDaSala(id) || 'OUTROS';
@@ -86,11 +88,22 @@ function renderGrupos(salas) {
     ...ordemEncontrada.filter(g => !ordemPadrao.includes(g))
   ];
 
-  $('grupos-area').innerHTML = ordem.map(g => `
+  const busca = normalizarTexto(state.buscaSalas);
+  const buscando = busca.length > 0;
+
+  $('grupos-area').innerHTML = ordem.map(g => {
+    const salasDoGrupo = buscando ? grupos[g].filter(s => normalizarTexto(s.nome).includes(busca)) : grupos[g];
+    if (buscando && salasDoGrupo.length === 0) return '';
+    const aberto = buscando || state.gruposAbertos.has(g);
+    return `
     <section class="ano-group">
-      <div class="ano-group__title">${g}</div>
-      <ul class="salas-list">
-        ${grupos[g].map(s => `
+      <button type="button" class="ano-group__title" data-action="toggle-grupo" data-grupo="${g}" aria-expanded="${aberto}">
+        <span>${g}</span>
+        <span class="ano-group__count">${salasDoGrupo.length}</span>
+        <span class="ano-group__chevron">${ICO.arrow}</span>
+      </button>
+      <ul class="salas-list" ${aberto ? '' : 'hidden'}>
+        ${salasDoGrupo.map(s => `
           <li class="sala-card" data-on="${s.ligado && !s.indefinido}" data-id="${s.id}" data-action="open-sala">
             <div class="sala-card__icon">${ICO.ar}</div>
             <div class="sala-card__body">
@@ -104,8 +117,15 @@ function renderGrupos(salas) {
             <div class="sala-card__arrow">${ICO.arrow}</div>
           </li>`).join('')}
       </ul>
-    </section>
-  `).join('');
+    </section>`;
+  }).join('');
+}
+
+function toggleGrupo(nome) {
+  if (state.gruposAbertos.has(nome)) state.gruposAbertos.delete(nome);
+  else state.gruposAbertos.add(nome);
+  vibrate(5);
+  renderGrupos(state.salasCache || []);
 }
 
 function startAutoRefresh() {
